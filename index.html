@@ -125,6 +125,28 @@ input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--brd);bord
 .ph:first-of-type{border-top:0}
 .ph b{display:block;font-size:15px}
 .ph span{font-size:13px;color:var(--muted)}
+.fcard{padding:16px;margin-bottom:12px;display:flex;flex-direction:column;gap:12px}
+.fhead{display:flex;gap:8px;flex-wrap:wrap}
+.r2{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.r2 b{display:block;font-family:var(--display);font-weight:800;font-size:38px;line-height:1;letter-spacing:-1px}
+.r2 span{display:block;font-size:13px;color:var(--muted)}
+.r2 em{display:block;font-style:normal;font-family:var(--display);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;margin-top:2px}
+.r2 .e{text-align:right}
+.r2 .mid{text-align:center;font-size:12px;color:var(--muted)}
+.r2 .mid i{display:block;height:2px;width:56px;margin:6px auto;background:linear-gradient(90deg,var(--blue),var(--accent));border-radius:2px}
+.gate{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gate div{padding:8px;border-radius:14px;background:var(--glass2);border:1px solid var(--brd);text-align:center}
+.gate small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.gate strong{font-family:var(--display);font-size:20px}
+.gate .gt{background:var(--blue);color:#fff;border-color:transparent}
+.gate .gt small{color:#fff;opacity:.8}
+.rem{display:flex;flex-direction:column;gap:2px}
+.rem label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:14px;cursor:pointer;border-top:1px solid var(--brd)}
+.rem label:first-of-type{border-top:0}
+.rem input{width:20px;min-height:20px;margin-top:1px;flex:0 0 auto}
+.rem label.on span{text-decoration:line-through;opacity:.6}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fgrid label{font-size:12px;color:var(--muted);font-weight:700;display:flex;flex-direction:column;gap:4px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
@@ -137,12 +159,15 @@ input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--brd);bord
 
 <script>
 var HOTEL="Huérfanos 779, 8320167 Santiago, Región Metropolitana, Chile", HC=[-33.4389,-70.6479];
+var GRU="Aeroporto Internacional de Guarulhos, Guarulhos, SP, Brasil";
 var SCL="Aeropuerto Internacional Arturo Merino Benítez, Santiago, Chile", SCLC=[-33.393,-70.7858];
 var CL=", Región Metropolitana, Chile";
 // k: go (deslocamento), see (passeio), eat (comida), bed (hotel). c: coordenadas aproximadas para o mini mapa.
 function S(t,n,a,k,c,note,x){var o={t:t,n:n,a:a||"",k:k,c:c||null,note:note||""};if(x)for(var i in x)o[i]=x[i];return o}
 var DAYS=[
- {d:"06",w:"dom",title:"Chegada em Santiago",sub:"Hotel às 18h",stops:[
+ {d:"06",w:"dom",title:"Chegada em Santiago",sub:"Voo 11:25, hotel às 18h",stops:[
+   S("11:25","Voo GRU para SCL (Guarulhos para Santiago)",GRU,"go",null,"Confira o portão na aba Voos",{fl:"ida"}),
+   S("15:40","Pouso no aeroporto de Santiago (SCL)",SCL,"go",SCLC,"Imigração, bagagem e transporte até o hotel",{fl:"ida"}),
    S("18:00","Chegada ao Hotel Huérfanos 779",HOTEL,"bed",HC,"Check-in",{hotel:1}),
    S("","Jantar no Terracota Bar","Huérfanos 709, Santiago"+CL,"eat",[-33.439,-70.647],"Na mesma rua do hotel")]},
  {d:"07",w:"seg",title:"Rafting",sub:"Saída 9h, volta 18h",stops:[
@@ -181,15 +206,17 @@ var DAYS=[
    S("18:00","Chegada ao hotel",HOTEL,"bed",HC,"",{hotel:1}),
    S("","Jantar no El Rincón del Portal","Plaza de Armas 976-1000, Santiago"+CL,"eat",[-33.4385,-70.6508],"Opção 1 de 2"),
    S("","Jantar no Giulianos Restorante","Monjitas 722, Santiago"+CL,"eat",[-33.4371,-70.6475],"Opção 2 de 2. Aberto de segunda a sábado")]},
- {d:"12",w:"sáb",title:"Volta para casa",sub:"Saída do hotel às 6h",stops:[
-   S("06:00","Saída do hotel para o aeroporto",HOTEL,"go",HC,"Horário a confirmar",{hotel:1}),
-   S("","Aeroporto de Santiago",SCL,"go",SCLC,"")]}
+ {d:"12",w:"sáb",title:"Volta para casa",sub:"Voo às 6h, saída do hotel 2h15",stops:[
+   S("02:15","Saída do hotel para o aeroporto",HOTEL,"go",HC,"Horário sugerido. Combine o transporte na véspera",{hotel:1}),
+   S("03:00","Chegada ao aeroporto de Santiago (SCL)",SCL,"go",SCLC,"3 h antes do voo, para check-in e despacho",{fl:"volta"}),
+   S("06:00","Voo SCL para GRU (Santiago para Guarulhos)",SCL,"go",SCLC,"Confira o portão na aba Voos",{fl:"volta"}),
+   S("09:50","Pouso em Guarulhos",GRU,"go",null,"",{fl:"volta"})]}
 ];
 DAYS.forEach(function(d,i){d.stops.forEach(function(s,j){s.id=d.d+"-"+j})});
 
 // Estado salvo neste aparelho: ajustes de texto por parada e marcação de feitas.
-var KEY="chile-roteiro-site-v1", ST={ov:{},done:{}}, view="r", sel=0, editing=false, hl=-1;
-try{var raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw){ST.ov=raw.ov||{};ST.done=raw.done||{}}}catch(e){}
+var KEY="chile-roteiro-site-v2", ST={ov:{},done:{},fl:{},rem:{}}, view="r", sel=0, editing=false, hl=-1;
+try{var raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw){ST.ov=raw.ov||{};ST.done=raw.done||{};ST.fl=raw.fl||{};ST.rem=raw.rem||{}}}catch(e){}
 var SV="local";
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){toast("Não consegui salvar neste aparelho")}}
 DAYS.forEach(function(d){d.stops.forEach(function(s){s._a0=s.a})});
@@ -291,7 +318,7 @@ function stopHtml(s,j,isToday,nextJ){
   var dn=!!ST.done[s.id],cls="stop glass"+(dn?" done":"")+(j===hl?" hl":"")+(isToday&&j===nextJ&&!dn?" next":"");
   return '<li class="'+cls+'" id="s'+j+'"><div class="ico k-'+s.k+'">'+ico(s.k)+(s._l&&s._l!=="H"&&s._l!=="A"?'<span class="num">'+s._l+'</span>':'')+'</div>'+
    '<div class="body"><div class="top"><span class="time'+(s.t?'':' empty')+'">'+(s.t?esc(s.t):'sem hora')+'</span>'+(s.c&&POS?'<span class="dist">'+distTxt(s.c)+'</span>':'')+(isToday&&j===nextJ&&!dn?'<span class="badge">Próxima</span>':'')+'</div>'+
-   '<div class="nm">'+esc(s.n)+'</div>'+(s.a?'<div class="meta">'+esc(s.a)+'</div>':'<div class="meta">Sem endereço: o Maps busca pelo nome</div>')+(s.note?'<div class="meta">'+esc(s.note)+'</div>':'')+'</div>'+
+   '<div class="nm">'+esc(s.n)+'</div>'+(s.a?'<div class="meta">'+esc(s.a)+'</div>':'<div class="meta">Sem endereço: o Maps busca pelo nome</div>')+(s.note?'<div class="meta">'+esc(s.note)+'</div>':'')+(s.fl&&flv(s.fl,"gate")?'<div class="meta"><b>Portão '+esc(flv(s.fl,"gate"))+'</b></div>':'')+'</div>'+
    '<button class="chk" type="button" data-done="'+s.id+'" aria-pressed="'+dn+'" aria-label="Marcar como feita"><span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>'+
    '<div class="btns"><a class="btn pri" target="_blank" rel="noopener" href="'+mapLink(s)+'">Abrir no Maps</a><a class="btn" target="_blank" rel="noopener" href="'+dirLink(s)+'">Rota</a></div></li>';
 }
@@ -302,7 +329,7 @@ function heroHtml(){
   else{chip='<span class="chip">Viagem concluída</span>';pr=100}
   var total=0;DAYS.forEach(function(d){total+=d.stops.length});var dn=0;DAYS.forEach(function(d){d.stops.forEach(function(s){if(ST.done[s.id])dn++})});
   return '<header class="hero glass"><div><h1>Chile, 6 a 12 de dezembro</h1><p class="route">Santiago, Cajón del Maipo, Viña del Mar e Valparaíso</p></div>'+
-   '<div class="chips">'+chip+(navigator.onLine===false?'<span class="chip">Offline</span>':'')+'<span class="chip">'+dn+' de '+total+' paradas feitas</span></div>'+(pr?'<div class="prog" aria-hidden="true"><i style="width:'+pr+'%"></i></div>':'')+'</header>';
+   '<div class="chips">'+chip+flChip()+(navigator.onLine===false?'<span class="chip">Offline</span>':'')+'<span class="chip">'+dn+' de '+total+' paradas feitas</span></div>'+(pr?'<div class="prog" aria-hidden="true"><i style="width:'+pr+'%"></i></div>':'')+'</header>';
 }
 function viewRoteiro(){
   var d=DAYS[sel],ti=todayIdx(),isToday=ti===sel,nextJ=-1;
@@ -345,8 +372,8 @@ function viewUteis(){
 }
 function render(){
   var app=document.getElementById("app");
-  app.innerHTML=view==="r"?viewRoteiro():view==="j"?viewJantares():viewUteis();
-  var items=[["r","Roteiro",'<path d="M4 6h16M4 12h16M4 18h10"/>'],["j","Refeições",IC.eat],["u","Úteis",'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>']];
+  app.innerHTML=view==="r"?viewRoteiro():view==="v"?viewVoos():view==="j"?viewJantares():viewUteis();
+  var items=[["r","Roteiro",'<path d="M4 6h16M4 12h16M4 18h10"/>'],["v","Voos",'<path d="M3 13l18-8-4 15-5-5-3 4-1-6z"/>'],["j","Refeições",IC.eat],["u","Úteis",'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>']];
   document.getElementById("bar").innerHTML=items.map(function(i){return '<button type="button" data-v="'+i[0]+'"'+(view===i[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+i[2]+'</svg>'+i[1]+'</button>'}).join("");
   var cur=document.getElementById("tab"+sel);if(cur&&cur.scrollIntoView)cur.scrollIntoView({inline:"center",block:"nearest"});
 }
@@ -490,7 +517,7 @@ document.addEventListener("click",function(e){
   else if(t.dataset.close)closeModal();
   else if(t.id==="bk")copy(JSON.stringify(ST),"Backup copiado");
   else if(t.id==="rs")openModal('<h3 style="margin:0">Restaurar backup</h3><textarea id="rstxt" aria-label="Backup" placeholder="Cole aqui o backup copiado"></textarea><button class="btn pri wide" type="button" id="rsgo">Restaurar</button>');
-  else if(t.id==="rsgo"){try{var o=JSON.parse(document.getElementById("rstxt").value);if(!o||typeof o!=="object"||(!o.ov&&!o.done))throw 0;ST.ov=o.ov||{};ST.done=o.done||{};persist();location.reload()}catch(err){toast("Backup inválido")}}
+  else if(t.id==="rsgo"){try{var o=JSON.parse(document.getElementById("rstxt").value);if(!o||typeof o!=="object"||(!o.ov&&!o.done))throw 0;ST.ov=o.ov||{};ST.done=o.done||{};ST.fl=o.fl||{};ST.rem=o.rem||{};persist();location.reload()}catch(err){toast("Backup inválido")}}
   else if(t.id==="share"){var tx=dayText(DAYS[sel]);if(navigator.share){navigator.share({text:tx}).catch(function(){})}else copy(tx,"Roteiro do dia copiado")}
 });
 document.getElementById("modal").addEventListener("click",function(e){if(e.target.id==="modal")closeModal()});
@@ -499,6 +526,105 @@ document.addEventListener("input",function(e){
   if(e.target.id==="fxb"){var v=parseFloat(String(e.target.value).replace(",","."));document.getElementById("fxc").value=isNaN(v)?"":Math.round(v*FX.rate)}
   else if(e.target.id==="fxc"){var w=parseFloat(String(e.target.value).replace(",","."));document.getElementById("fxb").value=isNaN(w)?"":(w/FX.rate).toFixed(2)}
 });
+
+// ---------- voos: horários em UTC-3 (Brasília e Chile usam o mesmo horário em dezembro) ----------
+var FL=[
+ {id:"ida",dir:"Ida",from:"GRU",to:"SCL",fc:"São Paulo",tc:"Santiago",fn:"Aeroporto Internacional de Guarulhos",tn:"Aeroporto de Santiago (Arturo Merino Benítez)",dt:"11:25",at:"15:40",day:"Dom, 06/12/2026",dep:"2026-12-06T14:25:00Z",arr:"2026-12-06T18:40:00Z",cabin:"",addr:GRU,
+  alarms:[["P1D","Amanhã: voo GRU para SCL às 11:25. Faça o check-in online."],["PT4H","Prepare-se: chegue ao aeroporto às 08:25 (3 h antes)."],["PT3H","Chegue ao aeroporto agora e confira o portão."]]},
+ {id:"volta",dir:"Volta",from:"SCL",to:"GRU",fc:"Santiago",tc:"São Paulo",fn:"Aeroporto de Santiago (Arturo Merino Benítez)",tn:"Aeroporto Internacional de Guarulhos",dt:"06:00",at:"09:50",day:"Sáb, 12/12/2026",dep:"2026-12-12T09:00:00Z",arr:"2026-12-12T12:50:00Z",cabin:"Econômico",addr:SCL,
+  alarms:[["PT10H","Hoje à noite: arrume a mala e combine o transporte (voo às 06:00)."],["PT4H30M","Acordar: saída do hotel às 02:15."],["PT3H45M","Saia do hotel agora para o aeroporto."],["PT1H15M","Embarque: confira o portão nos painéis."]]}
+];
+var flEdit=null;
+function fl(id){return FL.filter(function(x){return x.id===id})[0]}
+function flv(id,k){var o=ST.fl[id];return (o&&o[k])||""}
+function hm(ms){var d=new Date(ms-3*36e5);return ("0"+d.getUTCHours()).slice(-2)+":"+("0"+d.getUTCMinutes()).slice(-2)}
+function tAt(f,min){return hm(Date.parse(f.dep)+min*6e4)}
+function dur(f){var m=Math.round((Date.parse(f.arr)-Date.parse(f.dep))/6e4);return Math.floor(m/60)+" h "+("0"+(m%60)).slice(-2)+" min"}
+function cd(ms){
+  if(ms<=0)return "";
+  var d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);
+  return d>0?d+" d "+h+" h":h>0?h+" h "+m+" min":m+" min";
+}
+function flChip(){
+  var now=Date.now(),f=FL.filter(function(x){return Date.parse(x.dep)>now})[0];
+  if(!f)return "";
+  var g=flv(f.id,"gate");
+  return '<span class="chip">Voo '+f.from+' para '+f.to+' em '+cd(Date.parse(f.dep)-now)+(g?' · portão '+esc(g):'')+'</span>';
+}
+function remList(f){
+  var T=function(m){return tAt(f,m)};
+  if(f.id==="ida")return [
+    ["a","Na véspera: faça o check-in online e salve o cartão de embarque no celular."],
+    ["b","Documento de viagem e seguro-viagem na mochila."],
+    ["c","Bagagem: só mochila de bordo (item pessoal). Confira medidas e peso no site da companhia e vista as peças mais pesadas."],
+    ["d","Chegar ao aeroporto às "+T(-180)+" (3 h antes, sugestão)."],
+    ["e","Líquidos na bagagem de mão: até 100 ml cada, em saco transparente."],
+    ["f","Embarque: confira o portão nos painéis e no app. Costuma abrir cerca de 1 h antes ("+T(-60)+", estimativa)."],
+    ["g","No Chile: declaração do SAG. Não leve frutas, sementes, carnes ou laticínios sem declarar."],
+    ["h","Pouso às 15:40. Hotel previsto para as 18h."]];
+  return [
+    ["a","Na véspera (11/12): arrume a mala, faça o check-in online e combine o transporte até o aeroporto."],
+    ["b","Acordar às "+T(-270)+" e sair do hotel às "+T(-225)+" (estimativa)."],
+    ["c","Chegar ao aeroporto às "+T(-180)+" (3 h antes)."],
+    ["d","Documento de viagem e cartão de embarque à mão."],
+    ["e","Líquidos na bagagem de mão: até 100 ml cada, em saco transparente."],
+    ["f","Embarque: confira o portão nos painéis. Costuma abrir cerca de 1 h antes ("+T(-60)+", estimativa)."],
+    ["g","Pouso às 09:50 em Guarulhos."]];
+}
+function icsStamp(ms){return new Date(ms).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"")}
+function icsT(x){return String(x).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,")}
+function icsFor(list){
+  var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Roteiro Chile//PT","CALSCALE:GREGORIAN"];
+  list.forEach(function(f){
+    var num=flv(f.id,"num"),g=flv(f.id,"gate");
+    L.push("BEGIN:VEVENT","UID:chile-"+f.id+"@roteiro","DTSTAMP:"+icsStamp(Date.now()),"DTSTART:"+icsStamp(Date.parse(f.dep)),"DTEND:"+icsStamp(Date.parse(f.arr)),
+      "SUMMARY:"+icsT("Voo "+f.from+" para "+f.to+(num?" ("+num+")":"")),"LOCATION:"+icsT(f.fn),
+      "DESCRIPTION:"+icsT("Saída "+f.dt+", chegada "+f.at+". Chegar ao aeroporto 3 h antes."+(g?" Portão "+g+".":"")));
+    f.alarms.forEach(function(a){L.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsT(a[1]),"TRIGGER:-"+a[0],"END:VALARM")});
+    L.push("END:VEVENT");
+  });
+  L.push("END:VCALENDAR");
+  return "data:text/calendar;charset=utf-8,"+encodeURIComponent(L.join("\r\n"));
+}
+function flCard(f){
+  var now=Date.now(),dep=Date.parse(f.dep),arr=Date.parse(f.arr),cdt=dep>now?"Embarque em "+cd(dep-now):arr>now?"Em voo":"Voo concluído";
+  var o=ST.fl[f.id]||{},air=o.air||"SKY Airline",num=o.num||"",gate=o.gate||"",term=o.term||"",seat=o.seat||"",loc=o.loc||"",note=o.note||"";
+  var q=encodeURIComponent((num?num:"voo "+f.from+" "+f.to+" "+f.day)+" status");
+  var h='<section class="fcard glass"><div class="fhead"><span class="pill live">'+f.dir+'</span><span class="pill">'+esc(air)+(num?' · '+esc(num):'')+'</span>'+(f.cabin?'<span class="pill">'+f.cabin+'</span>':'')+'<span class="pill">'+cdt+'</span></div>'+
+   '<div class="r2"><div><b>'+f.from+'</b><span>'+f.fc+'</span><em>'+f.dt+'</em></div><div class="mid">'+dur(f)+'<i></i>'+f.day.slice(0,3)+'</div><div class="e"><b>'+f.to+'</b><span>'+f.tc+'</span><em>'+f.at+'</em></div></div>'+
+   '<div class="meta" style="margin:0">'+f.day+' · '+esc(f.fn)+'</div>';
+  if(flEdit===f.id){
+    h+='<div class="fgrid">'+[["air","Companhia",air],["num","Número do voo",num],["gate","Portão",gate],["term","Terminal",term],["seat","Assento",seat],["loc","Localizador",loc]].map(function(x){return '<label>'+x[1]+'<input id="f_'+x[0]+'" value="'+esc(x[2])+'" autocapitalize="characters"></label>'}).join("")+'</div>'+
+     '<label style="font-size:12px;color:var(--muted);font-weight:700;display:flex;flex-direction:column;gap:4px">Observação<input id="f_note" value="'+esc(note)+'"></label>'+
+     '<div class="btns" style="margin-left:0"><button class="btn pri" type="button" data-flsave="'+f.id+'">Salvar</button><button class="btn" type="button" data-flcancel="1">Cancelar</button></div>';
+  }else{
+    h+='<div class="gate"><div class="gt"><small>Portão</small><strong>'+(gate?esc(gate):'a definir')+'</strong></div><div><small>Terminal</small><strong>'+(term?esc(term):'—')+'</strong></div><div><small>Assento</small><strong>'+(seat?esc(seat):'—')+'</strong></div><div><small>Localiz.</small><strong>'+(loc?esc(loc):'—')+'</strong></div></div>'+
+     (note?'<div class="meta">'+esc(note)+'</div>':'')+
+     '<div class="meta" style="margin:0">'+(gate?'':'O portão costuma ser divulgado nos painéis do aeroporto e no app da companhia 1 a 2 h antes. Quando sair, toque em Editar e informe aqui.')+'</div>'+
+     '<div class="btns" style="margin-left:0"><button class="btn pri" type="button" data-fledit="'+f.id+'">Editar dados do voo</button><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">Status do voo</a><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(f.addr)+'">Rota até o aeroporto</a><a class="btn" href="'+icsFor([f])+'" download="voo-'+f.id+'.ics">Lembretes no calendário</a></div>';
+  }
+  h+='<div class="rem"><h3 style="font-size:16px;margin:0 0 4px">Lembretes</h3>'+remList(f).map(function(r){var k=f.id+"-"+r[0],on=!!ST.rem[k];return '<label class="'+(on?'on':'')+'"><input type="checkbox" data-rem="'+k+'"'+(on?' checked':'')+'><span>'+esc(r[1])+'</span></label>'}).join("")+'</div></section>';
+  return h;
+}
+function viewVoos(){
+  return '<h2 class="sec" style="margin-top:8px">Voos</h2>'+FL.map(flCard).join("")+
+   '<div class="card glass"><h3>Lembretes no calendário</h3><p>Baixa os dois voos com alarmes no celular: um dia antes, na hora de acordar e na hora de sair para o aeroporto. No iPhone, abre direto no Calendário.</p><div class="btns"><a class="btn pri" href="'+icsFor(FL)+'" download="voos-chile.ics">Adicionar os dois voos</a></div></div>'+
+   '<p class="foot">Horários de chegada ao aeroporto e de embarque são sugestões. Confirme as regras da sua companhia. Os dados que você digitar ficam salvos neste aparelho.</p>';
+}
+document.addEventListener("click",function(e){
+  var t=e.target.closest("[data-fledit],[data-flsave],[data-flcancel]");if(!t)return;
+  if(t.dataset.fledit){flEdit=t.dataset.fledit;render()}
+  else if(t.dataset.flcancel){flEdit=null;render()}
+  else if(t.dataset.flsave){
+    var id=t.dataset.flsave,g=function(k){var el=document.getElementById("f_"+k);return el?el.value.trim():""};
+    ST.fl[id]={air:g("air")||"SKY Airline",num:g("num").toUpperCase(),gate:g("gate").toUpperCase(),term:g("term").toUpperCase(),seat:g("seat").toUpperCase(),loc:g("loc").toUpperCase(),note:g("note")};
+    persist();flEdit=null;toast("Voo salvo neste aparelho");render();
+  }
+});
+document.addEventListener("change",function(e){
+  var t=e.target;if(t&&t.dataset&&t.dataset.rem){if(t.checked)ST.rem[t.dataset.rem]=true;else delete ST.rem[t.dataset.rem];persist();var y=window.scrollY;render();window.scrollTo(0,y)}
+});
+setInterval(function(){if(view==="v"&&!flEdit)softRender()},30000);
 function initExtras(){
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){});
   loadWx();loadFx();
