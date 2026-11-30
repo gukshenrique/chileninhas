@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Chile">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -59,7 +60,17 @@ h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
 .dhead p{margin:4px 0 0;color:var(--muted);font-size:14px}
 .warn{margin:0 0 12px;padding:12px 14px;border-radius:16px;background:var(--accent);color:#fff;font-size:14px;font-weight:500}
 .mapbox{padding:8px;margin-bottom:12px}
-.mapbox svg{display:block;width:100%;height:auto;border-radius:16px}
+.mapbox>svg{display:block;width:100%;height:auto;border-radius:16px}
+.lmap{position:relative;z-index:0;isolation:isolate;height:300px;border-radius:16px;overflow:hidden;background:var(--mapA);font:inherit}
+.lpinw{background:transparent;border:0}
+.lpin{width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;border:3px solid #fff;display:grid;place-items:center;font:700 12px/1 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.lpin.h{background:var(--accent)}
+.luser{width:22px;height:22px;border-radius:50%;background:#2f6bff;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,107,255,.25),0 2px 8px rgba(0,0,0,.35)}
+.lcity{background:var(--glass);border:1px solid var(--brd);color:var(--ink);font-weight:700;border-radius:99px;padding:2px 8px;box-shadow:none}
+.lcity:before{display:none}
+.seg{display:flex;gap:4px;padding:6px 2px 2px}
+.seg button{flex:1;min-height:36px;border:0;border-radius:99px;background:var(--glass2);color:var(--ink);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--blue);color:#fff}
 .mapcap{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 6px 2px;font-size:12px;color:var(--muted)}
 .pin{cursor:pointer}
 .stops{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
@@ -157,6 +168,7 @@ input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--brd);bord
 <div class="toast glass" id="toast" hidden></div>
 <div class="sheetbg" id="modal" hidden></div>
 
+<script src="vendor/leaflet.js"></script>
 <script>
 var HOTEL="Huérfanos 779, 8320167 Santiago, Región Metropolitana, Chile", HC=[-33.4389,-70.6479];
 var GRU="Aeroporto Internacional de Guarulhos, Guarulhos, SP, Brasil";
@@ -341,7 +353,8 @@ function viewRoteiro(){
    '<div class="dhead"><div><h2>'+esc(d.title)+'</h2><p>'+esc(d.w)+', '+d.d+'/12'+(d.sub?' · '+esc(d.sub):'')+'</p></div>'+(isToday?'<span class="badge">Hoje</span>':'')+'</div>'+
    wxChip(d)+
    (d.warn?'<p class="warn">'+esc(d.warn)+'</p>':'')+
-   (mp.svg?'<div class="mapbox glass">'+mp.svg+'<div class="mapcap"><span>Posições aproximadas'+(mp.km>=1?' · cerca de '+Math.round(mp.km)+' km em linha reta':'')+'</span><span>'+(userNear(pinsOf(d))?"Ponto azul: você":"Toque num pin")+'</span></div></div>':'')+
+   (realMapOk()?'<div class="mapbox glass"><div id="mapslot"></div>'+segHtml()+'<div class="mapcap"><span>'+(mp.km>=1?'Cerca de '+Math.round(mp.km)+' km em linha reta no dia':'Mapa real')+'</span><span>Toque num pin</span></div></div>':'')+
+   (!realMapOk()&&mp.svg?'<div class="mapbox glass">'+mp.svg+'<div class="mapcap"><span>Posições aproximadas'+(mp.km>=1?' · cerca de '+Math.round(mp.km)+' km em linha reta':'')+'</span><span>'+(userNear(pinsOf(d))?"Ponto azul: você":"Toque num pin")+'</span></div></div>':'')+
    '<ul class="stops">'+d.stops.map(function(s,j){return stopHtml(s,j,isToday,nextJ)}).join("")+'</ul>'+
    (editing?'':'<div class="actions">'+(rt?'<a class="btn pri wide" target="_blank" rel="noopener" href="'+rt+'">Abrir o dia inteiro no Maps</a>':'')+'<button class="btn wide" type="button" id="cp">Copiar o roteiro do dia</button><button class="btn wide" type="button" id="share">Compartilhar o dia</button></div>')+
    '<div class="actions"><button class="btn wide" type="button" id="edit">'+(editing?'Salvar alterações':'Editar horários e endereços')+'</button></div>'+
@@ -376,11 +389,12 @@ function render(){
   var items=[["r","Roteiro",'<path d="M4 6h16M4 12h16M4 18h10"/>'],["v","Voos",'<path d="M3 13l18-8-4 15-5-5-3 4-1-6z"/>'],["j","Refeições",IC.eat],["u","Úteis",'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>']];
   document.getElementById("bar").innerHTML=items.map(function(i){return '<button type="button" data-v="'+i[0]+'"'+(view===i[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+i[2]+'</svg>'+i[1]+'</button>'}).join("");
   var cur=document.getElementById("tab"+sel);if(cur&&cur.scrollIntoView)cur.scrollIntoView({inline:"center",block:"nearest"});
+  try{mountMap()}catch(e){LOFF=true;try{render()}catch(e2){}}
 }
 document.addEventListener("click",function(e){
   var t=e.target.closest("[data-v],.tab,[data-done],[data-copy],#cp,#edit,.pin");if(!t)return;
   if(t.dataset.v){view=t.dataset.v;editing=false;render();window.scrollTo(0,0)}
-  else if(t.classList.contains("tab")){sel=+t.dataset.i;hl=-1;editing=false;render();window.scrollTo(0,0)}
+  else if(t.classList.contains("tab")){sel=+t.dataset.i;hl=-1;editing=false;LMODE="dia";render();window.scrollTo(0,0)}
   else if(t.dataset.done){var id=t.dataset.done;ST.done[id]=!ST.done[id];if(!ST.done[id])delete ST.done[id];persist();var y=window.scrollY;render();window.scrollTo(0,y)}
   else if(t.dataset.copy){copy(t.dataset.copy,"Endereço copiado")}
   else if(t.id==="cp"){copy(dayText(DAYS[sel]),"Roteiro do dia copiado")}
@@ -415,7 +429,7 @@ function startGeo(){
   if(WID!=null)return;
   try{localStorage.setItem(GKEY,"1")}catch(e){}
   WID=navigator.geolocation.watchPosition(function(p){
-    var had=!!POS;
+    var had=!!POS;if(!had&&LMODE==="voce")LFIT=true;
     POS={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy||50,ts:p.timestamp||Date.now()};GERR=null;
     softRender(had);
   },function(err){
@@ -625,6 +639,81 @@ document.addEventListener("change",function(e){
   var t=e.target;if(t&&t.dataset&&t.dataset.rem){if(t.checked)ST.rem[t.dataset.rem]=true;else delete ST.rem[t.dataset.rem];persist();var y=window.scrollY;render();window.scrollTo(0,y)}
 });
 setInterval(function(){if(view==="v"&&!flEdit)softRender()},30000);
+
+// ---------- mapa real (Leaflet + tiles CARTO/OpenStreetMap), com esquema SVG como reserva ----------
+var LM=null,LHOST=null,LG=null,LMODE="dia",LOFF=false,LFIT=true,LDAY=-1,LERR=0,LOK=false;
+var GRUC=[-23.4356,-46.4731],CITIES=[["Santiago",[-33.45,-70.65]],["Viña / Valparaíso",[-33.04,-71.58]],["Cajón del Maipo",[-33.64,-70.35]]];
+function realMapOk(){return typeof L!=="undefined"&&!LOFF&&navigator.onLine!==false}
+function segHtml(){
+  var m=[["dia","Dia"],["pais","Chile"],["voo","Voo"],["voce","Você"]];
+  return '<div class="seg" role="group" aria-label="Visão do mapa">'+m.map(function(x){return '<button type="button" data-mm="'+x[0]+'"'+(LMODE===x[0]?' aria-pressed="true"':' aria-pressed="false"')+'>'+x[1]+'</button>'}).join("")+'</div>';
+}
+function pinIcon(l,h){return L.divIcon({className:"lpinw",html:'<div class="lpin'+(h?' h':'')+'">'+l+'</div>',iconSize:[28,28],iconAnchor:[14,14]})}
+function userIcon(){return L.divIcon({className:"lpinw",html:'<div class="luser"></div>',iconSize:[22,22],iconAnchor:[11,11]})}
+function mountMap(){
+  var slot=document.getElementById("mapslot");
+  if(!slot||!realMapOk())return;
+  if(!LHOST){LHOST=document.createElement("div");LHOST.className="lmap";LHOST.setAttribute("role","region");LHOST.setAttribute("aria-label","Mapa")}
+  slot.appendChild(LHOST);
+  if(!LM){
+    LM=L.map(LHOST,{zoomControl:false,attributionControl:true,tap:true});
+    LM.attributionControl.setPrefix(false);
+    L.control.zoom({position:"bottomright"}).addTo(LM);
+    var dark=!!(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var tl=L.tileLayer("https://{s}.basemaps.cartocdn.com/"+(dark?"dark_all":"rastertiles/voyager")+"/{z}/{x}/{y}{r}.png",{subdomains:"abcd",maxZoom:19,attribution:"© OpenStreetMap © CARTO"}).addTo(LM);
+    tl.on("tileload",function(){LOK=true});
+    tl.on("tileerror",function(){LERR++;if(LERR>=6&&!LOK){LOFF=true;render()}});
+    LG=L.layerGroup().addTo(LM);
+    LM.setView([-33.45,-70.65],11);LFIT=true;
+  }
+  LM.invalidateSize(false);
+  drawLayers(LFIT||LDAY!==sel);
+}
+function drawLayers(fit){
+  var d=DAYS[sel],pts=[],mode=LMODE;
+  LG.clearLayers();
+  var nsC=null;
+  if(mode==="voce"){var ns=nextStop();nsC=ns&&ns.s.c?ns.s.c:HC;if(!POS)mode="dia"}
+  if(mode==="dia"){
+    var P=pinsOf(d),by={};
+    P.pts.forEach(function(p){by[p.key]=p;pts.push(p.c)});
+    var line=[],last="";P.seq.forEach(function(k){if(k!==last){line.push(by[k].c);last=k}});
+    if(line.length>1)L.polyline(line,{color:"#2f6bff",weight:3,opacity:.85,dashArray:"6 6"}).addTo(LG);
+    P.pts.forEach(function(p){
+      L.marker(p.c,{icon:pinIcon(p.l,p.h),keyboard:false}).addTo(LG).on("click",function(){hl=p.i;render();var el=document.getElementById("s"+hl);if(el&&el.scrollIntoView)el.scrollIntoView({block:"center",behavior:"smooth"})});
+    });
+    if(POS){var u=[POS.lat,POS.lng];if(userNear(P)){pts.push(u);addUser(u)}}
+    if(!pts.length)pts.push([-33.45,-70.65]);
+  }else if(mode==="pais"){
+    CITIES.forEach(function(c){L.circleMarker(c[1],{radius:6,color:"#fff",weight:2,fillColor:"#ff6a4d",fillOpacity:1}).addTo(LG).bindTooltip(c[0],{permanent:true,direction:"right",className:"lcity",offset:[8,0]})});
+    if(POS)addUser([POS.lat,POS.lng]);
+    pts=[[-38,-76],[-28,-66]];
+  }else if(mode==="voo"){
+    L.polyline([GRUC,SCLC],{color:"#ff6a4d",weight:3,opacity:.9,dashArray:"8 8"}).addTo(LG);
+    L.circleMarker(GRUC,{radius:7,color:"#fff",weight:2,fillColor:"#2f6bff",fillOpacity:1}).addTo(LG).bindTooltip("São Paulo (GRU)",{permanent:true,direction:"top",className:"lcity"});
+    L.circleMarker(SCLC,{radius:7,color:"#fff",weight:2,fillColor:"#ff6a4d",fillOpacity:1}).addTo(LG).bindTooltip("Santiago (SCL)",{permanent:true,direction:"top",className:"lcity"});
+    pts=[GRUC,SCLC];
+    if(POS){var u2=[POS.lat,POS.lng];addUser(u2);pts.push(u2)}
+  }else if(mode==="voce"){
+    var u3=[POS.lat,POS.lng];addUser(u3);pts=[u3];
+    if(nsC){pts.push(nsC);L.polyline([u3,nsC],{color:"#2f6bff",weight:3,opacity:.85,dashArray:"6 6"}).addTo(LG);L.marker(nsC,{icon:pinIcon("•",false),keyboard:false}).addTo(LG)}
+  }
+  if(fit){
+    if(pts.length===1)LM.setView(pts[0],14);
+    else LM.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:15});
+    LDAY=sel;LFIT=false;
+  }
+}
+function addUser(u){
+  L.circle(u,{radius:Math.max(POS.acc||30,10),color:"#2f6bff",weight:1,fillColor:"#2f6bff",fillOpacity:.15}).addTo(LG);
+  L.marker(u,{icon:userIcon(),keyboard:false,interactive:false}).addTo(LG);
+}
+document.addEventListener("click",function(e){
+  var t=e.target.closest("[data-mm]");if(!t)return;
+  var m=t.dataset.mm;
+  if(m==="voce"&&!POS){startGeo();toast("Ativando sua localização. Permita o acesso quando o navegador pedir.")}
+  LMODE=m;LFIT=true;render();
+});
 function initExtras(){
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){});
   loadWx();loadFx();
